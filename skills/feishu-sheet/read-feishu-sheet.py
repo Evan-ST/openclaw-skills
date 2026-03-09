@@ -24,6 +24,7 @@ import ssl
 
 CONFIG_PATH = os.path.expanduser("~/.openclaw/openclaw.json")
 
+# 安全限制：最大读取行列数
 MAX_ROWS = 500
 MAX_COLS = 26
 
@@ -56,6 +57,7 @@ def api_get(path, token):
 
 
 def extract_token(url_or_token):
+    """从飞书表格链接中安全提取 spreadsheet token"""
     m = re.search(r"/sheets/([A-Za-z0-9_-]+)", url_or_token)
     if m:
         return m.group(1)
@@ -87,6 +89,7 @@ def read_sheet_values(token, sheet_id, api_token, row_count, col_count):
 
 
 def format_table(values, sheet_title):
+    """将二维数组格式化为可读的表格文本"""
     if not values:
         return f"【{sheet_title}】: (空工作表)\n"
 
@@ -105,8 +108,8 @@ def format_table(values, sheet_title):
             col_widths[i] = max(col_widths[i], len(s.encode("utf-8")))
         str_values.append(str_row)
 
+    max_width = max(min(w, 50) for w in col_widths) if col_widths else 10
     col_widths = [min(w, 50) for w in col_widths]
-    max_width = max(col_widths) if col_widths else 10
 
     lines = [f"=== {sheet_title} ({len(values)} 行 x {len(col_widths)} 列) ==="]
 
@@ -171,6 +174,7 @@ def main():
             col_count = s.get("columnCount", 20)
             values = read_sheet_values(sheet_token, sid, api_token, row_count, col_count)
 
+            # 过滤掉尾部全空行
             while values and all((c is None or str(c).strip() == "") for c in values[-1]):
                 values.pop()
 
